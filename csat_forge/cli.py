@@ -9,15 +9,19 @@ from csat_forge import GENERATORS, generate, generate_meta, verify
 from csat_forge.diagnosis import diagnose
 
 
-def _show(rec, with_answer=True):
+def _show(rec, with_answer=True, *, lang="ko"):
     c = rec["completion"]
     s = rec["spec"]
-    print(f"[{s.get('topic')}] {s.get('score')}점 · {s.get('difficulty')} · {s.get('problem_type')}\n")
+    if lang == "en":
+        print(f"[Conditional probability] {s.get('score')} points · Multiple choice\n")
+    else:
+        print(f"[{s.get('topic')}] {s.get('score')}점 · {s.get('difficulty')} · {s.get('problem_type')}\n")
     print(c["question"], "\n")
     for i, ch in enumerate(c.get("choices") or [], 1):
         print(f"  {'①②③④⑤'[i-1]} {ch}")
     if with_answer:
-        print("\n정답:", c["answer"])
+        print("\nAnswer:" if lang == "en" else "\n정답:",
+              c["answer"].replace("번", "", 1) if lang == "en" else c["answer"])
         print("\n" + c["explanation"])
 
 
@@ -32,6 +36,8 @@ def main(argv=None):
     g.add_argument("--subjective", action="store_true", help="단답형(0~999)으로 변환")
     g.add_argument("--json", action="store_true", help="JSON Lines 출력")
     g.add_argument("--no-answer", action="store_true")
+    g.add_argument("--lang", choices=["ko", "en"], default="ko",
+                   help="output language (English currently requires --topic conditional_prob)")
 
     k = sub.add_parser("killer", help="(가)(나)(다) 조건 합성형 킬러 문제 생성")
     k.add_argument("--domain")
@@ -70,6 +76,8 @@ def main(argv=None):
     d.add_argument("--chosen", type=int, required=True, help="고른 보기 번호(1~5)")
 
     a = ap.parse_args(argv)
+    if a.cmd == "gen" and a.lang == "en" and a.topic != "conditional_prob":
+        g.error("--lang en requires --topic conditional_prob")
     if a.cmd == "list":
         for name in GENERATORS:
             print(name)
@@ -117,7 +125,7 @@ def main(argv=None):
         return 0
     for i in range(a.n):
         if a.cmd == "gen":
-            rec = generate(a.topic, subjective=a.subjective)
+            rec = generate(a.topic, subjective=a.subjective, lang=a.lang)
         else:
             rec = generate_meta(domain=a.domain)
             if rec is None:
@@ -130,7 +138,7 @@ def main(argv=None):
         else:
             if i:
                 print("\n" + "─" * 60 + "\n")
-            _show(rec, not a.no_answer)
+            _show(rec, not a.no_answer, lang=a.lang if a.cmd == "gen" else "ko")
     return 0
 
 
