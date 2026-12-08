@@ -46,9 +46,12 @@ LLMs write exam problems that *look* right and are wrong surprisingly often. csa
 
 ## Usage
 
+Korean is the default. English is currently supported for conditional probability. Choices, the machine-readable answer label, and metadata retain the same format in both languages.
+
 ```bash
 csat-forge list                                   # all 121 generators
 csat-forge gen --topic conditional_prob --seed 0  # one problem
+csat-forge gen --topic conditional_prob --lang en --seed 0   # this topic in English
 csat-forge gen -n 20 --subjective --json > set.jsonl
 csat-forge killer -n 5                            # killer problems
 csat-forge worksheet -n 15 --killer 3 --out sheet.html   # printable worksheet + answer key
@@ -60,6 +63,7 @@ from csat_forge import generate, generate_meta, verify
 from csat_forge.diagnosis import diagnose
 
 rec = generate("conditional_prob", seed=0)
+english = generate("conditional_prob", seed=0, lang="en")
 rec["completion"]["question"], rec["completion"]["choices"], rec["completion"]["answer"]
 
 diagnose(rec, chosen=4)

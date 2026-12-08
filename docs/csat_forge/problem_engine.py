@@ -392,7 +392,7 @@ def gen_complement_dice():
     return rr
 
 
-def gen_conditional_prob():
+def gen_conditional_prob(*, lang="ko"):
     """남녀·안경 조건부확률 (상). 파라메트릭."""
     pm = random.choice([50, 60, 70])
     pf = 100 - pm
@@ -421,6 +421,19 @@ def gen_conditional_prob():
          f"2단계: $P(\\text{{안}})={_d(jm+jf)}$.\n"
          f"3단계: $P(\\text{{여}}\\mid\\text{{안}})=\\dfrac{{{_d(jf)}}}{{{_d(jm+jf)}}}"
          f"={_ltx(ans)}$.\n\n정답: {lab}")
+    if lang == "en":
+        q = (f"At a school, ${pm}\\%$ of students are boys and ${pf}\\%$ are girls. "
+             f"Of the boys, ${rm}\\%$ wear glasses; of the girls, ${rf}\\%$ wear glasses. "
+             "A student is chosen uniformly at random. Given that the student wears glasses, "
+             "what is the probability that the student is a girl?")
+        choice = lab.replace("번", "", 1)
+        e = (f"Let $F$ mean the student is a girl and $G$ mean the student wears glasses.\n"
+             f"1. The probability of both being a girl and wearing glasses is "
+             f"$P(F\\cap G)={_d(sp.Rational(pf,100))}\\times{_d(sp.Rational(rf,100))}={_d(jf)}$.\n"
+             f"2. Including boys who wear glasses gives "
+             f"$P(G)={_d(jf)}+{_d(jm)}={_d(jm+jf)}$.\n"
+             f"3. The conditional probability is $P(F\\mid G)=\\dfrac{{{_d(jf)}}}{{{_d(jm+jf)}}}"
+             f"={_ltx(ans)}$.\n\nAnswer: choice {choice}")
     rr = _rec("확률과 통계", "조건부확률", "상", 4, "객관식", q, choices, lab, e)
     rr["completion"]["trap_map"] = traps
     rr["_meta"] = {"chk": "condprob", "pm": pm, "rm": rm, "rf": rf,
@@ -4023,12 +4036,17 @@ def make_subjective(rec):
     return rec
 
 
-def generate(name=None, seed=None, subjective=False):
+def generate(name=None, seed=None, subjective=False, *, lang="ko"):
+    """Generate a problem; English rendering is available for conditional_prob."""
+    if lang not in ("ko", "en"):
+        raise ValueError(f"Unsupported language: {lang}")
+    if lang == "en" and name != "conditional_prob":
+        raise ValueError("English rendering requires topic 'conditional_prob'")
     if seed is not None:
         random.seed(seed)
     if name is None:
         name = random.choice(list(GENERATORS))
-    rec = GENERATORS[name]()
+    rec = gen_conditional_prob(lang=lang) if lang == "en" else GENERATORS[name]()
     rec["generator"] = name        # 진단·재출제(diagnosis)용 출처
     if subjective:
         sub = make_subjective(rec)
